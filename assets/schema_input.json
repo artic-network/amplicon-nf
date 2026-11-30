@@ -12,53 +12,38 @@
                 "pattern": "^(?:(?!\\.)\\S)+$",
                 "errorMessage": "Sample name must be provided and cannot contain spaces or '.'",
                 "uniqueItems": true,
-                "meta": [
-                    "id"
-                ]
+                "meta": ["id"]
             },
             "barcode": {
                 "type": "string",
                 "pattern": "^(?:(?!\\.)(?!\\/)\\S)+$",
                 "errorMessage": "Barcode cannot contain spaces, '.', or '/'",
                 "uniqueItems": true,
-                "meta": [
-                    "barcode"
-                ]
+                "meta": ["barcode"]
             },
             "platform": {
                 "type": "string",
-                "enum": [
-                    "illumina",
-                    "nanopore"
-                ],
+                "enum": ["illumina", "nanopore"],
                 "errorMessage": "Platform must be either 'illumina' or 'nanopore'",
-                "meta": [
-                    "platform"
-                ]
+                "meta": ["platform"]
             },
             "scheme_name": {
                 "type": "string",
                 "pattern": "^\\S*\\/\\d{3,}\\/v\\d\\.\\d\\.\\d-{0,1}\\S*$",
                 "errorMessage": "Scheme name must be provided and follow the format 'scheme_name/scheme_length/vX.X.X' or 'scheme_name/scheme_length/vX.X.X-tag'. See 'https://labs.primalscheme.com/' for a list of schemes available in the ARTIC primerschemes repository.",
-                "meta": [
-                    "scheme"
-                ]
+                "meta": ["scheme"]
             },
             "custom_scheme_path": {
                 "type": "string",
                 "format": "directory-path",
                 "exists": true,
                 "errorMessage": "Custom scheme path must exist.",
-                "meta": [
-                    "custom_scheme"
-                ]
+                "meta": ["custom_scheme"]
             },
             "custom_scheme_name": {
                 "type": "string",
                 "errorMessage": "Custom scheme name must be provided if a custom scheme is used.",
-                "meta": [
-                    "custom_scheme_name"
-                ]
+                "meta": ["custom_scheme_name"]
             },
             "fastq_directory": {
                 "type": "string",
@@ -81,9 +66,6 @@
                 "errorMessage": "FastQ file for reads 2 must exist, cannot contain spaces and must have extension '.fq', '.fastq', '.fq.gz' or '.fastq.gz'"
             }
         },
-        "required": [
-            "sample",
-            "platform"
-        ]
+        "required": ["sample", "platform"]
     }
 }

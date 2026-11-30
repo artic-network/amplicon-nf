@@ -55,7 +55,7 @@ workflow AMPLICON_NF {
     }
 
     if (params.read_directory) {
-        // 
+        //
         // Illumina file fuzzy matching from read_directory
         //
         read_directory = file(params.read_directory, checkIfExists: true)
@@ -86,7 +86,7 @@ workflow AMPLICON_NF {
                 [meta, fastq_1, fastq_2]
             }
 
-        // 
+        //
         // ONT file fuzzy matching from read_directory, explicit fastq_directory / fastq_1 paths always take precedence over barcode matching
         //
         ch_nanopore_fuzzy_match = ch_input.nanopore
@@ -142,7 +142,7 @@ workflow AMPLICON_NF {
             error(
                 """
                 No valid input found. Please check the following:
-                
+
                 1) If you are using implicit (fuzzy) input matching, ensure you are providing the `--read_directory` parameter and that the directory structure / file naming conventions are compatible with the expected patterns as described in https://github.com/artic-network/amplicon-nf/blob/main/docs/usage.md, this is crucial for successful file matching. This is the most common cause of this error being raised.
 
                 2) The samplesheet provided via --input is not empty.
@@ -188,7 +188,7 @@ workflow AMPLICON_NF {
 
     //
     // Generate virus assemblies
-    //    
+    //
     ONT_ASSEMBLY(
         ch_nanopore_input,
         ch_store_directory,
@@ -550,7 +550,7 @@ workflow AMPLICON_NF {
 
     emit:
     multiqc_report  = MULTIQC.out.report.toList() // channel: /path/to/multiqc_report.html
-    versions        = ch_versions // channel: software versions used in the workflow    
+    versions        = ch_versions // channel: software versions used in the workflow
     consensus_fasta = ch_reheadered_consensus_fasta // channel: consensus FASTA files
     sample_report   = GENERATE_SAMPLE_REPORT.out.sample_report_html // channel: sample report files
     sample_qc_tsv   = GENERATE_SAMPLE_REPORT.out.sample_qc_tsv // channel: per-sample QC TSV files

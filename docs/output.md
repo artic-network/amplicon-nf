@@ -29,12 +29,14 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 amplicon-nf generates custom run reports for each primer scheme used to generate the data used in the run. This report summarises some basic QC information about each sample in a table as well as some plots which are helpful to determine the cause of any issues encountered.
 
 The QC table shows two coverage metrics.
+
 - **Raw Coverage** is the percentage of the whole reference with depth ≥ `--min_coverage_depth` before normalisation, and is what the QC result is based on.
 - **Amplicon Coverage** is the same measure restricted to the regions amplicons can cover: the union of amplicon inserts, with primers excluded. It uses post-normalisation depth when normalising.
 
 Any run-level warnings are shown in a red box at the top of the report. For example, a warning is raised when pre- and post-normalisation amplicon coverage disagree, which usually means `--normalise_depth` is lower than `--min_coverage_depth`.
 
 The **Primer Trimming QC** tab summarises the per-sample `align_trim` QC reports (see [Amplicon depth and primer trimming QC files](#amplicon-depth-and-primer-trimming-qc-files)) across all samples of the scheme. Values are shown as reported, with no pass/fail thresholds. The tab has five sub-tabs:
+
 - **Read Fates**: kept and removed fragments by reason.
 - **Amplicons**: per-amplicon fragment fates.
 - **Primer Pairs**: primer pair types.
