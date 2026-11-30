@@ -156,6 +156,7 @@ workflow AMPLICON_NF {
     //
     // Deacon version for the Pathoplexus dehostingMethod field (empty when dehosting is skipped)
     ch_deacon_version = channel.value('')
+    ch_deacon_args = channel.value('')
     if (!params.skip_dehosting) {
         if (file(params.dehosting_index).exists()) {
             ch_deacon_index = file(params.dehosting_index)
@@ -184,6 +185,7 @@ workflow AMPLICON_NF {
         ch_deacon_version = DEACON_FILTER.out.versions_deacon
             .first()
             .map { _process, _tool, version -> version }
+        ch_deacon_args = DEACON_FILTER.out.args.first()
     }
 
     //
@@ -444,6 +446,7 @@ workflow AMPLICON_NF {
             pipeline_version,
             nonDefaultParamsText(paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")),
             ch_deacon_version,
+            ch_deacon_args,
         )
 
         PATHOPLEXUS_SAMPLE.out.sample

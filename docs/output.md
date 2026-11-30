@@ -146,17 +146,24 @@ WARN: IUPAC ambiguity codes were detected in one or more reference sequences and
 
 This masking affects alignment sensitivity at those positions — reads covering a masked base are slightly less likely to map with high confidence because `N` matches any base equally — but this is preferable to incorrect variant calls or a pipeline failure. If your reference contains a large number of IUPAC positions you may wish to resolve them to definitive bases manually before running the pipeline.
 
-### Amplicon depth TSV files
+### Amplicon depth and primer trimming QC files
 
 <details markdown="1">
 <summary>Output files</summary>
 
 - `<SAMPLE>/`
   - `<SAMPLE>.amplicon_depths.tsv`: The observed depths of each amplicon calculated by `align_trim`.
+  - `<SAMPLE>.summary.tsv`: The total number of read fragments, the number kept, and the number removed for each removal reason (e.g. `low_mapq`, `no_primer_match`, `ambiguous_amplicon`, `mismatched_primers`, `by_normalise`).
+  - `<SAMPLE>.amplicons.tsv`: The number of fragments assigned, kept and removed (per removal reason) for each amplicon in the scheme.
+  - `<SAMPLE>.primer_pairs.tsv`: Counts of each combination of left / right primers matched at the fragment ends, classified by type (e.g. `same_amplicon`, `spans_amplicons_same_pool`, `inside_overlap`).
+  - `<SAMPLE>.split_reads.tsv`: Split (supplementary) alignments and where the parts join, classified by type (`amplicon_chimera`, `joined_inside_amplicon`, `low_mapq_part`).
+  - `<SAMPLE>.overlaps.tsv`: For each overlap between neighbouring amplicons, the fragments removed as ambiguous and the base frequency concordance between the two amplicons covering it.
 
 </details>
 
-A [tab-separated-values](https://en.wikipedia.org/wiki/Tab-separated_values) file which summarises the mean depth of coverage for each amplicon in this sample. If no reads were assigned to an amplicon there will be no value in this TSV for that amplicon.
+The amplicon depths file is a [tab-separated-values](https://en.wikipedia.org/wiki/Tab-separated_values) file which summarises the mean depth of coverage for each amplicon in this sample. If no reads were assigned to an amplicon there will be no value in this TSV for that amplicon.
+
+The remaining TSV files are QC reports written by `align_trim` during primer trimming and normalisation, for both Nanopore and Illumina samples. They describe what happened to every read, which is useful when investigating amplicon dropouts, low coverage or chimeric reads.
 
 ### Nextclade per-sample outputs
 

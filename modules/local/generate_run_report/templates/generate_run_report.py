@@ -453,7 +453,7 @@ def amplicon_depth_heatmap(
     # columns = [int(x) for x in amplicon_depths.amplicon.to_list()]
 
     amplicon_depths = amplicon_depths.pivot(index="sample", columns="amplicon")[
-        "mean_depth"
+        "mean_fragment_depth"
     ].fillna(0) # type: ignore
 
     # amplicon_depths.reindex(columns=columns)
@@ -463,7 +463,7 @@ def amplicon_depth_heatmap(
         x=amplicon_depths.columns,
         y=amplicon_depths.index,
         color_continuous_scale=plotly_colour_scale,
-        labels=dict(x="Amplicon", y="Sample", color="Mean Depth"),
+        labels=dict(x="Amplicon", y="Sample", color="Mean Fragment Depth"),
         aspect="auto",
     )
 
@@ -826,8 +826,15 @@ for tsv_path in amp_depth_tsvs:
         reader = csv.DictReader(f, delimiter="\t")
         rows = []
         for row in reader:
-            row_dict = {"sample": sample_name, **row}
-            row_dict["amplicon"] = int(row_dict["amplicon"])
+            # align_trim >= 2.0 reports mean_fragment_depth (a read pair counts once)
+            row_dict = {
+                "sample": sample_name,
+                "chrom": row["chrom"],
+                "amplicon": int(row["amplicon"]),
+                "mean_fragment_depth": float(
+                    row.get("mean_fragment_depth", row.get("mean_depth"))
+                ),
+            }
             # row_dict["amplicon"] = f"Amplicon {row_dict['amplicon']}"
             rows.append(row_dict)
 
@@ -841,7 +848,7 @@ for tsv_path in amp_depth_tsvs:
                         "sample": sample_name,
                         "chrom": str(x.chrom),
                         "amplicon": x.amplicon_number,
-                        "mean_depth": 0.0,
+                        "mean_fragment_depth": 0.0,
                     }
                 )
 
@@ -850,7 +857,7 @@ for tsv_path in amp_depth_tsvs:
             [
                 x
                 for x in rows
-                if float(x["mean_depth"]) < int("${params.min_coverage_depth}")
+                if float(x["mean_fragment_depth"]) < int("${params.min_coverage_depth}")
             ]
         )
         if len(rows) > 0
@@ -913,7 +920,7 @@ for row in scheme_samplesheet_df.itertuples():
                     "sample": row.sample,
                     "chrom": str(x.chrom),
                     "amplicon": x.amplicon_number,
-                    "mean_depth": 0.0,
+                    "mean_fragment_depth": 0.0,
                 }
             )
 
