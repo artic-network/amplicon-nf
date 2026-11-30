@@ -11,6 +11,7 @@ lint:
     - .github/ISSUE_TEMPLATE/config.yml
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
+    - .github/workflows/branch.yml
   files_unchanged:
     - .github/CONTRIBUTING.md
     - .github/CONTRIBUTING.md
@@ -23,6 +24,10 @@ lint:
     - .github/PULL_REQUEST_TEMPLATE.md
     - assets/email_template.txt
     - docs/README.md
+    - .github/workflows/linting.yml
+    - .github/workflows/linting_comment.yml
+    - .prettierignore
+  included_configs: False
   multiqc_config:
     - report_comment
   nextflow_config:
@@ -35,7 +40,7 @@ lint:
   template_strings:
     - assets/sample_report_template.html
     - assets/run_report_template.html
-nf_core_version: 3.3.1
+nf_core_version: 3.5.2
 repository_type: pipeline
 template:
   author: Sam Wilkinson
@@ -50,4 +55,4 @@ template:
     - gitpod
     - codespaces
     - fastqc
-  version: 1.0.0dev
+  version: 0.12.0

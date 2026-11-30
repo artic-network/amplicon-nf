@@ -43,7 +43,7 @@ jobs:
           config: ${{ github.workspace }}/.nf-core.yml
 
       - name: Install dependencies
-        run: uv tool install nf-core==${{ steps.read_yml.outputs['nf_core_version'] }}
+        run: uv tool install --with-executables-from pre-commit nf-core==${{ steps.read_yml.outputs['nf_core_version'] }}
 
       - name: Run nf-core pipelines lint
         if: ${{ github.base_ref != 'master' && github.base_ref != 'main' }}

@@ -24,10 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Dependencies`
 
-| Dependency | Old version | New version |
-| ---------- | ----------- | ----------- |
-| `deacon`   |             | 0.20.0      |
-| `openpyxl` |             | 3.1.5       |
-| `python` (`PATHOPLEXUS_*`) |  | 3.12    |
+| Dependency                 | Old version | New version |
+| -------------------------- | ----------- | ----------- |
+| `deacon`                   |             | 0.20.0      |
+| `openpyxl`                 |             | 3.1.5       |
+| `python` (`PATHOPLEXUS_*`) |             | 3.12        |
 
 ### `Deprecated`

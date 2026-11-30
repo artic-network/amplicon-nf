@@ -22,8 +22,6 @@
    to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
 -->
 
-
-
 <!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
      workflows use the "tube map" design for that. See https://nf-co.re/docs/guidelines/graphic_design/workflow_diagrams#examples for examples.   -->
 <!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->
@@ -61,7 +59,7 @@ nextflow run artic-network/amplicon-nf \
    -profile <docker/singularity/.../institute> \
    --input samplesheet.csv \
    --outdir <OUTDIR> \
-   --store_dir <STOREDIR> 
+   --store_dir <STOREDIR>
 ```
 
 The pipeline is configured with a set of default parameters which should suit most use cases but a full list of available configurable parameters is available in [docs/parameters.md](https://github.com/artic-network/amplicon-nf/blob/main/docs/parameters.md). Nextclade has been integrated as a subworkflow that runs on the output of all samples. See [docs/usage.md](docs/usage.md) for more details.
@@ -79,8 +77,8 @@ artic-network/amplicon-nf was originally written by Sam Wilkinson (@BioWilko).
 
 I thank the following people for their assistance in the development of this pipeline:
 
-* James A. Fellows Yates (@jfy133), Áine O'Toole (@aineniamh), Rachel Colquhoun (@rmcolq), Chris G. Kent (@ChrisgKent), Bede Constantinides (@bede) and Andrew Rambaut (@rambaut) for the extremely useful testing and feedback.
-* Jared Simpson (@jts) for originally writing the [Illumina Freebayes consensus generation workflow](https://github.com/jts/ncov2019-artic-nf/blob/6ecf07bef462bfb896ae91629c49116761c03175/modules/illumina.nf#L174-L227) the Illumina workflow is based on.
+- James A. Fellows Yates (@jfy133), Áine O'Toole (@aineniamh), Rachel Colquhoun (@rmcolq), Chris G. Kent (@ChrisgKent), Bede Constantinides (@bede) and Andrew Rambaut (@rambaut) for the extremely useful testing and feedback.
+- Jared Simpson (@jts) for originally writing the [Illumina Freebayes consensus generation workflow](https://github.com/jts/ncov2019-artic-nf/blob/6ecf07bef462bfb896ae91629c49116761c03175/modules/illumina.nf#L174-L227) the Illumina workflow is based on.
 
 ## Contributions and Support
 
