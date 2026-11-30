@@ -16,6 +16,7 @@ process DEACON_FILTER {
     output:
     tuple val(meta), path("*.dehosted.fastq.gz"), emit: fastq
     tuple val("${task.process}"), val('deacon'), eval('deacon --version | head -n1 | sed "s/deacon //"'), emit: versions_deacon, topic: versions
+    val("${task.ext.args ?: ''}"), emit: args
 
     when:
     task.ext.when == null || task.ext.when

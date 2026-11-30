@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A warning is now raised when an Illumina sample has a `fastq_directory` value (which is ignored) or a Nanopore sample has a `fastq_2` value (which is ignored).
 - A Nanopore sample which provides both `fastq_directory` and `fastq_1` now fails samplesheet validation with an informative error.
 - New `--allow_iupac_codes` parameter (default `false`) to represent mixed sites in the Illumina consensus sequence with IUPAC ambiguity codes instead of `N`.
+- Host reads are now removed with [Deacon](https://github.com/bede/deacon) by default, before read QC (`artic guppyplex` for Nanopore, `fastp` for Illumina). The dehosted reads are written to each sample's output directory.
+  - The new `--dehosting_index` parameter takes the name of a prebuilt Deacon index (default `panhuman-1`) or a path to a local index file. Prebuilt indexes are downloaded once into `<store_dir>/amplicon-nf/deacon/` and reused by later runs. `panhuman-1` is ~3.3 GB and needs ~5 GB of RAM per sample.
+  - Reads are filtered with `deacon filter -r 0.05`: a read is only removed as host when at least 5% of its minimizers match the index (the Deacon default is 1%).
+  - Turn off with the new `--skip_dehosting` parameter.
 - A Pathoplexus submission folder is now prepared per primer scheme by default (turn off with the new `--skip_pathoplexus_template` parameter).
   - Each folder contains a virus-agnostic metadata template (XLSX and TSV), a FASTA with matching IDs, and the dehosted reads with FASTQ headers stripped to the read ID.
   - Everything that can be derived from the run is filled in automatically, including sequencing date and flow cell type from Nanopore read headers, QC results and dropout amplicons.
@@ -53,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `artic`                        | 1.11.2      | 1.12.0      |
 | `align_trim`                   | 1.2.0       | 2.0.0       |
 | `samtools` (`ARTIC_ALIGNTRIM`) | 1.23.1      | 1.25        |
+| `deacon`                       |             | 0.20.0      |
+| `openpyxl`                     |             | 3.1.5       |
+| `python` (`PATHOPLEXUS_*`)     |             | 3.12        |
 
 ### `Deprecated`
 
