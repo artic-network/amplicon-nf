@@ -1,7 +1,7 @@
 {
     "-profile test": {
         "content": [
-            119,
+            128,
             {
                 "ARTIC_ALIGNTRIM": {
                     "align_trim": "1.2.0"
@@ -76,6 +76,13 @@
                 "NEXTCLADE_RUN": {
                     "nextclade": "3.21.2"
                 },
+                "PATHOPLEXUS_SAMPLE": {
+                    "python": "3.12.16"
+                },
+                "PATHOPLEXUS_TEMPLATE": {
+                    "python": "3.12.16",
+                    "openpyxl": "3.1.5"
+                },
                 "SAMTOOLS_COVERAGE": {
                     "samtools": "1.23.1"
                 },
@@ -101,7 +108,7 @@
                     "seqkit": "2.9.0"
                 },
                 "Workflow": {
-                    "artic-network/amplicon-nf": "v0.11.0"
+                    "artic-network/amplicon-nf": "v0.12.0"
                 }
             },
             [
@@ -288,6 +295,15 @@
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.vcf.gz",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match_amplicon-nf_qc-report.tsv",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match_amplicon-nf_sample-report.html",
+                "pathoplexus",
+                "pathoplexus/artic-sars-cov-2_400_v3.0.0",
+                "pathoplexus/artic-sars-cov-2_400_v3.0.0/artic-sars-cov-2_400_v3.0.0_pathoplexus_metadata.tsv",
+                "pathoplexus/artic-sars-cov-2_400_v3.0.0/artic-sars-cov-2_400_v3.0.0_pathoplexus_metadata.xlsx",
+                "pathoplexus/artic-sars-cov-2_400_v3.0.0/artic-sars-cov-2_400_v3.0.0_pathoplexus_sequences.fasta",
+                "pathoplexus/test_custom_scheme_name",
+                "pathoplexus/test_custom_scheme_name/test_custom_scheme_name_pathoplexus_metadata.tsv",
+                "pathoplexus/test_custom_scheme_name/test_custom_scheme_name_pathoplexus_metadata.xlsx",
+                "pathoplexus/test_custom_scheme_name/test_custom_scheme_name_pathoplexus_sequences.fasta",
                 "pipeline_info",
                 "pipeline_info/amplicon-nf_software_mqc_versions.yml",
                 "test_custom_scheme_name_amplicon-nf_run-report.html",
@@ -315,10 +331,10 @@
             false,
             false
         ],
-        "timestamp": "2026-08-26T15:08:29.064011",
+        "timestamp": "2026-11-30T12:14:51.475767",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nextflow": "26.10.6"
         }
     }
 }
