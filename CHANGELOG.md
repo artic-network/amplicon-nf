@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Everything that can be derived from the run is filled in automatically, including sequencing date and flow cell type from Nanopore read headers, QC results and dropout amplicons.
   - Not designed for primer panels or multi-pathogen schemes, where the reference contains several sequences that are not segments of one genome (segmented genomes and reference-selecting schemes are supported).
   - Read file names are made Pathoplexus-compatible by replacing characters other than letters, digits, `_`, `.` and `-` with `_`, with a warning in the pipeline log. The sample `id` is left unchanged, as Pathoplexus accepts these characters there.
+  - Raw read files that would be larger than Pathoplexus's 2 GiB per-file upload limit are randomly subsampled to fit (Illumina pairs are kept together and reruns give identical files), with a warning in the pipeline log and a note in `rawSequenceDataProcessingMethod`. The consensus, QC and the dehosted reads in each sample's output directory are unaffected. Turn off with the new `--skip_pathoplexus_read_subsampling` parameter.
 - The variants which failed filtering, and whose positions are masked in the consensus sequence, are now published per sample, alongside the passing variants in `<SAMPLE>.vcf.gz`. Nanopore samples get `<SAMPLE>.fail.vcf` (the `artic minion` failed variants) and Illumina samples get `<SAMPLE>.fail.vcf.gz` + `.tbi` (the mixed, `ConsensusTag=ambiguous`, positions).
 - The pipeline version recorded in the run and sample reports and the Pathoplexus template now includes the exact commit, e.g. `0.12.0-g44f4001`. `-dirty` is appended when tracked files have uncommitted changes, and `-commit-unknown` is used (with a warning) when the commit can't be determined, e.g. for a copy of the pipeline without its `.git` directory.
 - The Pathoplexus template `comment` field is now filled in with the pipeline parameters that differ from their defaults, e.g. `amplicon-nf non-default parameters: --min_coverage_depth 30`. Only the pipeline settings are listed (no input / output paths, emails or Nextflow options), and absolute paths are reduced to their file name.
@@ -55,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | Dependency                     | Old version | New version |
 | ------------------------------ | ----------- | ----------- |
-| `artic`                        | 1.11.2      | 1.12.0      |
+| `artic`                        | 1.11.2      | 1.12.1      |
 | `align_trim`                   | 1.2.0       | 2.0.0       |
 | `samtools` (`ARTIC_ALIGNTRIM`) | 1.23.1      | 1.25        |
 | `deacon`                       |             | 0.20.0      |

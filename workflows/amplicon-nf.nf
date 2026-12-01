@@ -469,6 +469,13 @@ workflow AMPLICON_NF {
                 log.warn("Pathoplexus template: sample ${meta.id} has no called consensus bases and was left out of the Pathoplexus template.")
             }
 
+        PATHOPLEXUS_SAMPLE.out.sample
+            .subscribe { meta, json, _fasta ->
+                (new groovy.json.JsonSlurper().parseText(json.text).raw_read_warnings ?: []).each { message ->
+                    log.warn("Pathoplexus template: sample ${meta.id}: ${message}")
+                }
+            }
+
         PATHOPLEXUS_SAMPLE.out.raw_reads
             .join(ch_pp_sample_input.map { meta, _fasta, _bed, _qc_tsv, _reads, upload_names -> [meta, upload_names] })
             .subscribe { meta, _raw_reads, upload_names ->
