@@ -542,12 +542,12 @@ if READS_DIR.is_dir() and not SKIP_DEHOSTING and not excluded:
             raise ValueError(f"paired read files kept different numbers of reads after subsampling: {counts}")
         kept_reads, total_reads = counts[0]
         unit = "read pairs" if len(uploads) > 1 else "reads"
-        note = f"raw reads subsampled to {kept_reads} of {total_reads} {unit} ({100 * kept_reads / total_reads:.1f}%) to fit the Pathoplexus 2 GiB file size limit, consensus generated from all reads"
+        note = f"raw reads subsampled to {kept_reads} of {total_reads} {unit} ({100 * kept_reads / total_reads:.1f}%) to fit the Pathoplexus 2 GiB file size limit"
         AUTO["rawSequenceDataProcessingMethod"] = "; ".join(p for p in (AUTO["rawSequenceDataProcessingMethod"], note) if p)
         raw_read_warnings.append(
             f"raw reads in raw_reads/ were randomly subsampled to {kept_reads:,} of {total_reads:,} {unit} ({100 * kept_reads / total_reads:.1f}%) "
-            "to fit the 2 GiB Pathoplexus file size limit. The consensus used all reads, and the full dehosted reads are "
-            "in the sample's output directory. Set --skip_pathoplexus_read_subsampling to keep all reads."
+            "to fit the 2 GiB Pathoplexus file size limit. The full dehosted reads are in the sample's output directory. "
+            "Set --skip_pathoplexus_read_subsampling to keep all reads."
         )
     raw_read_files = [dest.name for _, dest in uploads]
 for message in raw_read_warnings:
