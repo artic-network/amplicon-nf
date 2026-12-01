@@ -8,6 +8,8 @@ include { paramsSummaryMap                          } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                      } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                    } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText                    } from '../subworkflows/local/utils_nfcore_amplicon-nf_pipeline'
+include { getPipelineVersion                        } from '../subworkflows/local/utils_nfcore_amplicon-nf_pipeline'
+include { nonDefaultParamsText                      } from '../subworkflows/local/utils_nfcore_amplicon-nf_pipeline'
 
 include { ONT_ASSEMBLY                              } from '../subworkflows/local/ont_assembly/main'
 include { ILLUMINA_ASSEMBLY                         } from '../subworkflows/local/illumina_assembly/main'
@@ -23,6 +25,10 @@ include { FIND_CONCATENATE                          } from '../modules/nf-core/f
 
 include { GENERATE_SAMPLE_REPORT                    } from '../modules/local/generate_sample_report/main'
 include { GENERATE_RUN_REPORT                       } from '../modules/local/generate_run_report/main'
+include { DEACON_FETCH                              } from '../modules/local/deacon/fetch/main'
+include { DEACON_FILTER                             } from '../modules/local/deacon/filter/main'
+include { PATHOPLEXUS_SAMPLE                        } from '../modules/local/pathoplexus/sample/main'
+include { PATHOPLEXUS_TEMPLATE                      } from '../modules/local/pathoplexus/template/main'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -40,13 +46,16 @@ workflow AMPLICON_NF {
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
 
+    // Pipeline version with the exact commit (e.g. 0.12.0-g44f4001[-dirty]), recorded in the reports and Pathoplexus template
+    def pipeline_version = getPipelineVersion()
+
     ch_input = ch_samplesheet.branch { meta, _fastq_directory, _fastq_1, _fastq_2 ->
         nanopore: meta.platform == "nanopore"
         illumina: meta.platform == "illumina"
     }
 
     if (params.read_directory) {
-        // 
+        //
         // Illumina file fuzzy matching from read_directory
         //
         read_directory = file(params.read_directory, checkIfExists: true)
@@ -77,7 +86,7 @@ workflow AMPLICON_NF {
                 [meta, fastq_1, fastq_2]
             }
 
-        // 
+        //
         // ONT file fuzzy matching from read_directory
         //
         ch_nanopore_fuzzy_match = ch_input.nanopore
@@ -133,7 +142,7 @@ workflow AMPLICON_NF {
             error(
                 """
                 No valid input found. Please check the following:
-                
+
                 1) If you are using implicit (fuzzy) input matching, ensure you are providing the `--read_directory` parameter and that the directory structure / file naming conventions are compatible with the expected patterns as described in https://github.com/artic-network/amplicon-nf/blob/main/docs/usage.md, this is crucial for successful file matching. This is the most common cause of this error being raised.
 
                 2) The samplesheet provided via --input is not empty.
@@ -142,10 +151,46 @@ workflow AMPLICON_NF {
         }
         .filter { it != null }
 
+    //
+    // Host read removal with Deacon (before guppyplex / fastp) - on by default
+    //
+    // Deacon version for the Pathoplexus dehostingMethod field (empty when dehosting is skipped)
+    ch_deacon_version = channel.value('')
+    ch_deacon_args = channel.value('')
+    if (!params.skip_dehosting) {
+        if (file(params.dehosting_index).exists()) {
+            ch_deacon_index = file(params.dehosting_index)
+        }
+        else {
+            DEACON_FETCH(ch_store_directory, params.dehosting_index)
+            // Wait on the fetch, but point at the real store_dir path (not the fetch task's staged symlink)
+            ch_deacon_index = DEACON_FETCH.out.store_directory.map { _store_dir ->
+                file("${params.store_dir}/amplicon-nf/deacon/${params.dehosting_index}.idx", checkIfExists: true)
+            }
+        }
+
+        DEACON_FILTER(
+            ch_nanopore_input.mix(
+                ch_illumina_input.map { meta, fastq_1, fastq_2 -> [meta, [fastq_1, fastq_2]] }
+            ),
+            ch_deacon_index,
+        )
+
+        // ONT: single dehosted FASTQ -> guppyplex | Illumina: glob output is sorted, so [_R1, _R2]
+        ch_nanopore_input = DEACON_FILTER.out.fastq.filter { meta, _fastq -> meta.platform == "nanopore" }
+        ch_illumina_input = DEACON_FILTER.out.fastq
+            .filter { meta, _fastq -> meta.platform == "illumina" }
+            .map { meta, fastq -> [meta, fastq[0], fastq[1]] }
+
+        ch_deacon_version = DEACON_FILTER.out.versions_deacon
+            .first()
+            .map { _process, _tool, version -> version }
+        ch_deacon_args = DEACON_FILTER.out.args.first()
+    }
 
     //
     // Generate virus assemblies
-    //    
+    //
     ONT_ASSEMBLY(
         ch_nanopore_input,
         ch_store_directory,
@@ -373,6 +418,75 @@ workflow AMPLICON_NF {
     ch_versions = ch_versions.mix(GENERATE_RUN_REPORT.out.versions.first())
 
     //
+    // Pathoplexus submission template (metadata XLSX/TSV, FASTA, dehosted reads) per primer scheme - on by default
+    //
+    if (!params.skip_pathoplexus_template) {
+        if (params.skip_dehosting) {
+            log.warn("Pathoplexus template: --skip_dehosting is set, so no raw reads are prepared for Pathoplexus (raw_reads/ and files.rawReads are left out). Set --skip_pathoplexus_template to turn the Pathoplexus template off.")
+        }
+
+        // Reads as used for assembly (dehosted unless --skip_dehosting), their headers carry run information
+        // Pathoplexus only accepts letters, digits, '_', '.' and '-' in raw read file names, other characters become '_'
+        ch_pp_reads = ch_nanopore_input
+            .map { meta, reads -> [meta.id, reads] }
+            .mix(ch_illumina_input.map { meta, fastq_1, fastq_2 -> [meta.id, [fastq_1, fastq_2]] })
+            .map { id, reads ->
+                def upload_names = [reads].flatten().collectEntries { f -> [f.name, f.name.replaceAll(/[^A-Za-z0-9_.-]/, '_')] }
+                [id, reads, upload_names]
+            }
+
+        ch_pp_qc_tsvs = GENERATE_SAMPLE_REPORT.out.sample_qc_tsv
+            .map { tsv -> [tsv.name.replace('_amplicon-nf_qc-report.tsv', ''), tsv] }
+
+        // Inner joins only: samples without a consensus (failed assembly) drop out here
+        ch_pp_sample_input = ch_reheadered_consensus_fasta
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(ch_primer_scheme.map { meta, bed, _ref -> [meta.id, bed] })
+            .join(ch_pp_qc_tsvs)
+            .join(ch_pp_reads)
+            .map { _id, meta, fasta, bed, qc_tsv, reads, upload_names -> [meta, fasta, bed, qc_tsv, reads, upload_names] }
+
+        PATHOPLEXUS_SAMPLE(
+            ch_pp_sample_input,
+            pipeline_version,
+            nonDefaultParamsText(paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")),
+            ch_deacon_version,
+            ch_deacon_args,
+        )
+
+        PATHOPLEXUS_SAMPLE.out.sample
+            .filter { _meta, json, _fasta -> json.text.contains('"excluded": true') }
+            .subscribe { meta, _json, _fasta ->
+                log.warn("Pathoplexus template: sample ${meta.id} has no called consensus bases and was left out of the Pathoplexus template.")
+            }
+
+        PATHOPLEXUS_SAMPLE.out.sample
+            .subscribe { meta, json, _fasta ->
+                (new groovy.json.JsonSlurper().parseText(json.text).raw_read_warnings ?: []).each { message ->
+                    log.warn("Pathoplexus template: sample ${meta.id}: ${message}")
+                }
+            }
+
+        PATHOPLEXUS_SAMPLE.out.raw_reads
+            .join(ch_pp_sample_input.map { meta, _fasta, _bed, _qc_tsv, _reads, upload_names -> [meta, upload_names] })
+            .subscribe { meta, _raw_reads, upload_names ->
+                upload_names.findAll { original, upload -> original != upload }.each { original, upload ->
+                    log.warn("Pathoplexus template: sample ${meta.id} read file ${original} was renamed to ${upload} in raw_reads/, as Pathoplexus file names may only contain letters, digits, '_', '.' and '-'.")
+                }
+            }
+
+        ch_pp_template_input = PATHOPLEXUS_SAMPLE.out.sample
+            .map { meta, json, fasta -> [meta.subMap("scheme", "custom_scheme", "custom_scheme_name"), json, fasta] }
+            .groupTuple()
+
+        PATHOPLEXUS_TEMPLATE(
+            ch_pp_template_input,
+            file("${projectDir}/assets/pathoplexus_template.toml", checkIfExists: true),
+            pipeline_version,
+        )
+    }
+
+    //
     // Collate and save software versions
     //
     def topic_versions = channel
@@ -450,7 +564,7 @@ workflow AMPLICON_NF {
 
     emit:
     multiqc_report  = MULTIQC.out.report.toList() // channel: /path/to/multiqc_report.html
-    versions        = ch_versions // channel: software versions used in the workflow    
+    versions        = ch_versions // channel: software versions used in the workflow
     consensus_fasta = ch_reheadered_consensus_fasta // channel: consensus FASTA files
     sample_report   = GENERATE_SAMPLE_REPORT.out.sample_report_html // channel: sample report files
     sample_qc_tsv   = GENERATE_SAMPLE_REPORT.out.sample_qc_tsv // channel: per-sample QC TSV files

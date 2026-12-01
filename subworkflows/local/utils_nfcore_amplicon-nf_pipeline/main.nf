@@ -31,6 +31,9 @@ workflow PIPELINE_INITIALISATION {
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir            //  string: The output directory where the results will be saved
     input             //  string: Path to input samplesheet
+    help              // boolean: Display help message and exit
+    help_full         // boolean: Show the full help message
+    show_hidden       // boolean: Show hidden parameters in the help message
 
     main:
 
@@ -49,9 +52,18 @@ workflow PIPELINE_INITIALISATION {
     //
     // Validate parameters and generate parameter summary to stdout
     //
+    def command = "nextflow run artic-network/amplicon-nf -profile <docker/singularity/.../institute> --store_dir <STOREDIR> --input samplesheet.csv --outdir <OUTDIR>"
+
     UTILS_NFSCHEMA_PLUGIN(
         workflow,
         validate_params,
+        null,
+        help,
+        help_full,
+        show_hidden,
+        "",
+        "",
+        command,
         null,
     )
 
@@ -184,6 +196,7 @@ def toolCitationText() {
         "biopython (Cock et al. 2009)",
         "primalbedtools (Kent et al. 2024)",
         "freebayes (Garrison and Marth 2012)",
+        "Deacon (Constantinides et al. 2025)",
         "MultiQC (Ewels et al. 2016)",
         ".",
     ].join(' ').trim()
@@ -209,6 +222,7 @@ def toolBibliographyText() {
         "<li>Kent, C., Smith, A. D., Tyson, J., Stepniak, D., Kinganda-Lusamaki, E., Lee, T., Weaver, M., Sparks, N., Landsdowne, L., Wilkinson, S. A., Brier, T., Colquhoun, R., O’Toole, A. N., Kingebeni, P. M., Goodfellow, I. G., Rambaut, A., Loman, N. J., & Quick, J. (2024). PrimalScheme: open-source community resources for low-cost viral genome sequencing. Cold Spring Harbor Laboratory. https://doi.org/10.1101/2024.12.20.629611</li>",
         "<li>Garrison E, Marth G. Haplotype-based variant detection from short-read sequencing. arXiv preprint arXiv:1207.3907 [q-bio.GN] 2012</li>",
         "<li>Shen, W., Le, S., Li, Y., & Hu, F. (2016). SeqKit: A Cross-Platform and Ultrafast Toolkit for FASTA/Q File Manipulation. PLOS ONE, 11(10), e0163962. https://doi.org/10.1371/journal.pone.0163962</li>",
+        "<li>Constantinides B, Lees J, Crook DW. Deacon: fast sequence filtering and contaminant depletion. bioRxiv 2025.06.09.658732. https://doi.org/10.1101/2025.06.09.658732</li>",
         "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>",
     ].join(' ').trim()
 
@@ -252,4 +266,60 @@ def methodsDescriptionText(mqc_methods_yaml) {
     def description_html = engine.createTemplate(methods_text).make(meta)
 
     return description_html.toString()
+}
+
+//
+// Pipeline version qualified with the exact commit, e.g. 0.12.0-g44f4001, with -dirty appended when tracked files
+// have uncommitted changes. workflow.commitId is only set for `nextflow run artic-network/amplicon-nf`, so for runs
+// from a local clone the commit is read from projectDir/.git with JGit (bundled with Nextflow, no git binary needed).
+//
+def getPipelineVersion() {
+    def version = workflow.manifest.version
+    if (workflow.commitId) {
+        return "${version}-g${workflow.commitId.take(7)}"
+    }
+    // Only projectDir/.git itself, never an enclosing repository (e.g. a copy of the pipeline inside another repo)
+    if (workflow.projectDir.resolve('.git').exists()) {
+        try {
+            def git = org.eclipse.jgit.api.Git.open(workflow.projectDir.toFile())
+            def head = git.getRepository().resolve('HEAD')
+            def dirty = head != null && git.status().call().hasUncommittedChanges()
+            git.close()
+            if (head != null) {
+                return "${version}-g${head.name().take(7)}${dirty ? '-dirty' : ''}"
+            }
+        }
+        catch (Exception e) {
+            log.warn("Could not read the git commit of ${workflow.projectDir}: ${e.message}")
+        }
+    }
+    log.warn("Could not determine the amplicon-nf git commit, the pipeline version is recorded as ${version}-commit-unknown")
+    return "${version}-commit-unknown"
+}
+
+//
+// The pipeline parameters which differ from their defaults, for the (public) Pathoplexus `comment` field, e.g.
+// "amplicon-nf non-default parameters: --min_coverage_depth 30 --normalise_depth 500"
+// Only the analysis settings groups are included (no input / output paths, emails, hooks or Nextflow options) and
+// absolute paths are reduced to their file name.
+// NB: groups are matched on their nextflow_schema.json titles, update analysis_groups if a group is renamed.
+//
+def nonDefaultParamsText(summary_params) {
+    def analysis_groups = ['Pipeline Settings', 'Nanopore (ONT) Pipeline Settings', 'Illumina Pipeline Settings']
+
+    // Parameters with a default in the schema: a false / unset value only counts as non-default for these
+    def schema = new groovy.json.JsonSlurper().parse(workflow.projectDir.resolve('nextflow_schema.json').toFile())
+    def has_default = schema['$defs'].values().collectMany { group ->
+        (group.properties ?: [:]).findAll { _name, property -> property.containsKey('default') }.keySet()
+    }.toSet()
+
+    def args = analysis_groups.collectMany { group ->
+        (summary_params[group] ?: [:])
+            .findAll { name, value -> value != null && !(value == false && !(name in has_default)) }
+            .collect { name, value ->
+                def text = value.toString()
+                "--${name} ${text.startsWith('/') ? text.tokenize('/').last() : text}"
+            }
+    }
+    return "amplicon-nf non-default parameters: " + (args ? args.join(' ') : 'none (all defaults)')
 }

@@ -380,7 +380,8 @@ with open("${amp_depth_tsv}", "rt") as f:
         {
             "chrom": row["chrom"],
             "amplicon": row["amplicon"],
-            "mean_depth": float(row["mean_depth"]),
+            # align_trim >= 2.0 reports mean_fragment_depth (a read pair counts once)
+            "mean_depth": float(row.get("mean_fragment_depth", row.get("mean_depth"))),
         }
         for row in reader
     ]
@@ -557,6 +558,7 @@ with open(f"{"${meta.id}"}_amplicon-nf_qc-report.tsv", "w", newline="") as f:
             "post_norm_mean_depth",
             "total_reads",
             "total_amp_dropouts",
+            "amplicon_dropouts",
             "qc_result",
         ],
         delimiter="\t",
@@ -575,6 +577,7 @@ with open(f"{"${meta.id}"}_amplicon-nf_qc-report.tsv", "w", newline="") as f:
                 "post_norm_mean_depth": contig["post_norm_mean_depth"] if contig["post_norm_mean_depth"] is not None else "",
                 "total_reads": contig["total_reads"],
                 "total_amp_dropouts": contig["total_amplicon_dropouts"],
+                "amplicon_dropouts": ",".join(contig["amplicon_dropouts"]),
                 "qc_result": contig["qc_status"],
             }
         )

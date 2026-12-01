@@ -14,12 +14,13 @@ You will need to create a samplesheet with information about the samples you wou
 
 ## Nanopore (ONT) only runs
 
-There are two ways to run the pipeline for ONT data; 
-1) with explicit FASTQ directories within the samplesheet in the `fastq_directory` column, this is recommended since all FASTQ directories are explicitly linked with their sample name within the samplesheet making mistakes where data is associated with incorrect metadata less likely.
-2) with implicit (fuzzy) matching of FASTQ directories based on the provided `barcode` column, this option will match up subdirectories of the directory provided with the `--read_directory` parameter so you will not have to provide filepaths within the samplesheet.
+There are two ways to run the pipeline for ONT data;
+
+1. with explicit FASTQ directories within the samplesheet in the `fastq_directory` column, this is recommended since all FASTQ directories are explicitly linked with their sample name within the samplesheet making mistakes where data is associated with incorrect metadata less likely.
+2. with implicit (fuzzy) matching of FASTQ directories based on the provided `barcode` column, this option will match up subdirectories of the directory provided with the `--read_directory` parameter so you will not have to provide filepaths within the samplesheet.
 
 > [!NOTE]
->Whichever option you use, it is important to remember that for ONT data the pipeline expects a directory of FASTQ files to be provided, not fastq files directly even if a directory only contains a single FASTQ file.
+> Whichever option you use, it is important to remember that for ONT data the pipeline expects a directory of FASTQ files to be provided, not fastq files directly even if a directory only contains a single FASTQ file.
 
 If you are only running ONT sequenced samples through the pipeline then you only need to fill in a subset of the samplesheet which will be different based on which of the above two options you are using, the following examples would be valid for a fastq_pass directory which looks like this:
 
@@ -40,6 +41,7 @@ fastq_pass
 ### 1: Explicit FASTQ Directory Input
 
 If you wish to provide explicit FASTQ directories then a valid samplesheet could look like this:
+
 ```csv title="samplesheet.nanopore_explicit.csv"
 sample,platform,scheme_name,fastq_directory
 sample1,nanopore,artic-inrb-mpox/2500/v1.0.0,/some/directory/fastq_pass/barcode01
@@ -62,14 +64,16 @@ sample3,nanopore,artic-inrb-mpox/2500/v1.0.0,barcode03
 ```
 
 Please Note that the full barcode name must be provided and must match the directory exactly, as in, `01` or `1` would be invalid since they would not match the directory exactly.
+
 > [!NOTE]
 > An [example explicit Nanopore samplesheet](../assets/samplesheet.nanopore_implicit.csv) has been provided with the pipeline for reference.
 
 ## Illumina only runs
 
-As with ONT data, there are two ways to run the pipeline for Illumina datasets; 
-1) with explicit FASTQ directories within the samplesheet in the `fastq_1` and `fastq_2` columns, this is recommended since all FASTQ files are explicitly linked with their sample name within the samplesheet making mistakes where data is associated with incorrect metadata less likely.
-2) with implicit (fuzzy) matching of FASTQ file pairs based on the provided `sample` column, this option will match up file pairs within the directory provided with the `--read_directory` parameter so you will not have to provide filepaths within the samplesheet.
+As with ONT data, there are two ways to run the pipeline for Illumina datasets;
+
+1. with explicit FASTQ directories within the samplesheet in the `fastq_1` and `fastq_2` columns, this is recommended since all FASTQ files are explicitly linked with their sample name within the samplesheet making mistakes where data is associated with incorrect metadata less likely.
+2. with implicit (fuzzy) matching of FASTQ file pairs based on the provided `sample` column, this option will match up file pairs within the directory provided with the `--read_directory` parameter so you will not have to provide filepaths within the samplesheet.
 
 If you are only running Illumina sequenced samples through the pipeline then you only need to fill in a subset of the samplesheet which will be different based on which of the above two options you are using, the following examples would be valid for a directory which looks like this:
 
@@ -80,9 +84,11 @@ run_fastq_directory
    ├── sample-2_S2_R1_001.fastq.gz
    └── sample-2_S2_R2_001.fastq.gz
 ```
+
 ### 1: Explicit paired FASTQ input
 
 For explicit FASTQ pairs, a valid samplesheet for the above directory would look like this:
+
 ```csv title="samplesheet.illumina_explicit.csv"
 sample,platform,scheme_name,fastq_1,fastq_2
 sample-1,illumina,artic-inrb-mpox/2500/v1.0.0,/some/directory/sample-1_S1_R1_001.fastq.gz,/some/directory/sample-1_S1_R2_001.fastq.gz
@@ -101,6 +107,7 @@ sample,platform,scheme_name
 sample-1,illumina,artic-inrb-mpox/2500/v1.0.0
 sample-2,illumina,artic-inrb-mpox/2500/v1.0.0
 ```
+
 > [!NOTE]
 > An [example Illumina samplesheet](../assets/samplesheet.illumina_implicit.csv) has been provided with the pipeline.
 
@@ -108,13 +115,13 @@ sample-2,illumina,artic-inrb-mpox/2500/v1.0.0
 
 We recommend that you provide a scheme using a [primalscheme labs](https://labs.primalscheme.com/) identifier e.g. `artic-inrb-mpox/2500/v1.0.0` or `artic-sars-cov-2/400/v5.4.2` which is laid out with the following schema `<SCHEME_NAME>/<SCHEME_LENGTH>/<SCHEME_VERSION>`, the scheme itself will be sourced from the [primerschemes repository](https://github.com/quick-lab/primerschemes).
 
-Alternatively, if you wish to use a scheme not available from the official repository you may provide a samplesheet containing the `custom_scheme_path` and `custom_scheme_name` parameters, `custom_scheme_path` should point to a directory containing two files `primer.bed` and `reference.fasta` which describe your custom scheme, `custom_scheme_name` is an optional field which allows you to provide a name for this custom scheme which will be used when generating a run report, if this is provided with a `scheme_name` the `custom_scheme_name` will be ignored. 
+Alternatively, if you wish to use a scheme not available from the official repository you may provide a samplesheet containing the `custom_scheme_path` and `custom_scheme_name` parameters, `custom_scheme_path` should point to a directory containing two files `primer.bed` and `reference.fasta` which describe your custom scheme, `custom_scheme_name` is an optional field which allows you to provide a name for this custom scheme which will be used when generating a run report, if this is provided with a `scheme_name` the `custom_scheme_name` will be ignored.
 
 ### Full samplesheet
 
 If you wish to run a mix of platforms or even a mix of primer schemes in the same pipeline that is fully supported (even encouraged), if you provide a full samplesheet each sample is treated separately and a separate run QC report will be generated for each primer scheme.
 
-A final samplesheet file consisting of both Nanopore and Illumina data and a mix of primer schemes may look something like the one below. 
+A final samplesheet file consisting of both Nanopore and Illumina data and a mix of primer schemes may look something like the one below.
 
 ```csv title="samplesheet.csv"
 sample,platform,scheme_name,custom_scheme_path,custom_scheme_name,fastq_directory,fastq_1,fastq_2
@@ -172,9 +179,9 @@ nextflow run artic-network/amplicon-nf -profile docker -params-file params.yaml
 with:
 
 ```yaml title="params.yaml"
-input: './samplesheet.csv'
-outdir: './results/'
-store_dir: './store_dir/'
+input: "./samplesheet.csv"
+outdir: "./results/"
+store_dir: "./store_dir/"
 ```
 
 You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-co.re/launch).
@@ -188,7 +195,7 @@ nextflow run artic-network/amplicon-nf \
    -profile low_resource,<docker/singularity/.../institute> \
    --input samplesheet.csv \
    --outdir <OUTDIR> \
-   --store_dir <store_dir> 
+   --store_dir <store_dir>
 ```
 
 The `-profile` parameter accepts multiple profiles separated by a comma so providing a parameter such as `-profile low_resource,docker` will use both profiles at the same time.
@@ -196,7 +203,7 @@ The `-profile` parameter accepts multiple profiles separated by a comma so provi
 ### Running Nextclade
 
 > [!WARNING]
-> The current implementation is *not* compatible with data runs that include multiple viruses. Nextclade has been integrated into `amplicon-nf` to run on **all** samples using the same nextclade dataset.
+> The current implementation is _not_ compatible with data runs that include multiple viruses. Nextclade has been integrated into `amplicon-nf` to run on **all** samples using the same nextclade dataset.
 
 To run nextclade, specify the dataset name and optionally the tag (dataset version) as follows
 
@@ -212,6 +219,27 @@ When specifying the dataset name (`--nextclade 'sars-cov-2'`) the dataset will b
 > [!TIP]
 > To see the available supported viruses, dataset names and tag information go to https://clades.nextstrain.org
 
+### Preparing a Pathoplexus submission
+
+> [!CAUTION] > **This is designed for single-target tiled amplicon schemes only: one organism per primer scheme** (segmented genomes and reference-selecting schemes such as `artic-pan-ebola` are supported). It is **NOT** designed for primer panels or multi-pathogen schemes, where the reference contains several sequences that are not segments of one genome.
+
+By default amplicon-nf prepares one upload folder per primer scheme for [Pathoplexus](https://pathoplexus.org) (`<outdir>/pathoplexus/<SCHEME>/`). Each folder contains:
+
+- a metadata template (XLSX and TSV), with every field the pipeline can work out already filled in
+- a FASTA file whose IDs match the metadata
+- the dehosted reads
+
+You fill in `sampleCollectionDate`, `geoLocCountry`, `authors`, `host`, `geoLocAdmin1` and `geoLocAdmin2` before uploading.
+
+See [Pathoplexus submissions](pathoplexus.md) for the full details: every pre-filled field and how it is derived, which samples are included, and how to upload.
+
+To turn it off:
+
+```bash
+nextflow run artic-network/amplicon-nf \
+...
+   --skip_pathoplexus_template
+```
 
 ### Updating the pipeline
 
