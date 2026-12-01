@@ -36,6 +36,8 @@ SKIP_DEHOSTING = "${params.skip_dehosting}" == "true"
 DEHOSTING_INDEX = "${params.dehosting_index}"
 DEACON_VERSION = "${deacon_version}".strip()
 DEACON_ARGS = ${deacon_args_json}.strip()
+# JSON-encoded in main.nf: staged read file name -> raw_reads/ file name (renamed in the workflow)
+UPLOAD_NAMES = ${upload_names_json}
 MIN_ONT_READ_QUALITY = "${params.min_ont_read_quality ?: ''}"
 MIN_ONT_READ_LENGTH = "${params.min_ont_read_length ?: ''}"
 MAX_ONT_READ_LENGTH = "${params.max_ont_read_length ?: ''}"
@@ -53,7 +55,6 @@ NL_BYTES = NL.encode()
 READS_DIR = Path("reads")  # staged reads (read from, never published)
 UPLOAD_READS_DIR = Path("raw_reads")  # header-stripped copies for upload
 MAX_RAW_READ_BYTES = 2 * 1024**3  # Pathoplexus per-file upload limit
-FILENAME_OK = "[A-Za-z0-9_.-]+"  # Pathoplexus raw read file name rule
 INSDC_ACCESSION = "(?:[A-Z]{1,2}[0-9]{5,8}|[A-Z]{2}_[0-9]{6,9})[.][0-9]+"
 # Pathoplexus accessions (e.g. PP_006XHKB.1) are also accepted as reference accessions (confirmed with the Pathoplexus team)
 PATHOPLEXUS_ACCESSION = "PP_[0-9A-Z]+[.][0-9]+"
@@ -490,17 +491,15 @@ AUTO = {
 raw_read_files = []
 if READS_DIR.is_dir() and not SKIP_DEHOSTING and not excluded:
     candidates = [e for e in sorted(READS_DIR.iterdir()) if e.is_file() and e.name.endswith(".dehosted.fastq.gz")]
-    bad = [e.name for e in candidates if not re.fullmatch(FILENAME_OK, e.name)]
-    if bad:
-        warn(f"read file names {', '.join(bad)} contain characters Pathoplexus does not accept, reads not prepared")
-    elif candidates:
+    if candidates:
         UPLOAD_READS_DIR.mkdir()
-        for e in candidates:
-            dest = UPLOAD_READS_DIR / e.name
-            strip_fastq_headers(e, dest)
-            if dest.stat().st_size > MAX_RAW_READ_BYTES:
-                warn(f"{e.name} is larger than the 2 GiB Pathoplexus upload limit")
-            raw_read_files.append(e.name)
+    for e in candidates:
+        name = UPLOAD_NAMES[e.name]
+        dest = UPLOAD_READS_DIR / name
+        strip_fastq_headers(e, dest)
+        if dest.stat().st_size > MAX_RAW_READ_BYTES:
+            warn(f"{name} is larger than the 2 GiB Pathoplexus upload limit")
+        raw_read_files.append(name)
 AUTO["files.rawReads"] = " ".join(raw_read_files)
 
 # ---- outputs -------------------------------------------------------------------------------
