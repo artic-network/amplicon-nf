@@ -158,7 +158,7 @@
                 "skip_pathoplexus_read_subsampling": {
                     "type": "boolean",
                     "description": "Keep every read in the Pathoplexus raw_reads/ files, even when a file is larger than Pathoplexus's 2 GiB upload limit.",
-                    "help_text": "By default, when a sample's raw read file in `pathoplexus/<SCHEME>/raw_reads/` would be larger than Pathoplexus's 2 GiB per-file upload limit, its reads are replaced by a random subsample that fits (about 1.9 GiB). Illumina read pairs are kept together, and reruns give identical files. The subsampling is recorded in the sample's `rawSequenceDataProcessingMethod` field and in the pipeline log. The consensus and QC always use all reads, and the full dehosted reads in each sample's output directory are not changed. Set this to keep all reads; Pathoplexus will then reject files over 2 GiB.",
+                    "help_text": "By default, when a sample's raw read file in `pathoplexus/<SCHEME>/raw_reads/` would be larger than Pathoplexus's 2 GiB per-file upload limit, its reads are replaced by a random subsample that fits (about 1.9 GiB). Illumina read pairs are kept together, and reruns give identical files. The subsampling is recorded in the sample's `rawSequenceDataProcessingMethod` field and in the pipeline log. Only the files in `raw_reads/` are affected: the full dehosted reads in each sample's output directory are not changed. Set this to keep all reads; Pathoplexus will then reject files over 2 GiB.",
                     "fa_icon": "fas fa-forward"
                 }
             },
