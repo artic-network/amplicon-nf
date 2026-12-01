@@ -10,7 +10,8 @@ process PATHOPLEXUS_SAMPLE {
     input:
     // consensus: reheadered consensus FASTA | bed: per-sample primer.bed | qc_tsv: per-sample QC report TSV
     // reads: reads after the dehosting step (dehosted, or raw if dehosting was skipped)
-    tuple val(meta), path(consensus, stageAs: 'consensus/*'), path(bed, stageAs: 'scheme/*'), path(qc_tsv, stageAs: 'qc/*'), path(reads, stageAs: 'reads/*')
+    // upload_names: read file name -> name to write it under in raw_reads/
+    tuple val(meta), path(consensus, stageAs: 'consensus/*'), path(bed, stageAs: 'scheme/*'), path(qc_tsv, stageAs: 'qc/*'), path(reads, stageAs: 'reads/*'), val(upload_names)
     val pipeline_version  // e.g. 0.12.0-g44f4001, see getPipelineVersion()
     val nondefault_params // free text for the `comment` field, see nonDefaultParamsText()
     val deacon_version    // DEACON_FILTER's `deacon --version`, empty with --skip_dehosting
@@ -30,6 +31,7 @@ process PATHOPLEXUS_SAMPLE {
     // JSON-encoded so the text is always a valid Python string literal in the template, whatever characters it holds
     nondefault_params_json = groovy.json.JsonOutput.toJson(nondefault_params)
     deacon_args_json = groovy.json.JsonOutput.toJson(deacon_args.toString())
+    upload_names_json = groovy.json.JsonOutput.toJson(upload_names)
     template("pathoplexus_sample.py")
 
     stub:

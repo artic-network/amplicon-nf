@@ -426,9 +426,14 @@ workflow AMPLICON_NF {
         }
 
         // Reads as used for assembly (dehosted unless --skip_dehosting), their headers carry run information
+        // Pathoplexus only accepts letters, digits, '_', '.' and '-' in raw read file names, other characters become '_'
         ch_pp_reads = ch_nanopore_input
             .map { meta, reads -> [meta.id, reads] }
             .mix(ch_illumina_input.map { meta, fastq_1, fastq_2 -> [meta.id, [fastq_1, fastq_2]] })
+            .map { id, reads ->
+                def upload_names = [reads].flatten().collectEntries { f -> [f.name, f.name.replaceAll(/[^A-Za-z0-9_.-]/, '_')] }
+                [id, reads, upload_names]
+            }
 
         ch_pp_qc_tsvs = GENERATE_SAMPLE_REPORT.out.sample_qc_tsv
             .map { tsv -> [tsv.name.replace('_amplicon-nf_qc-report.tsv', ''), tsv] }
@@ -439,7 +444,7 @@ workflow AMPLICON_NF {
             .join(ch_primer_scheme.map { meta, bed, _ref -> [meta.id, bed] })
             .join(ch_pp_qc_tsvs)
             .join(ch_pp_reads)
-            .map { _id, meta, fasta, bed, qc_tsv, reads -> [meta, fasta, bed, qc_tsv, reads] }
+            .map { _id, meta, fasta, bed, qc_tsv, reads, upload_names -> [meta, fasta, bed, qc_tsv, reads, upload_names] }
 
         PATHOPLEXUS_SAMPLE(
             ch_pp_sample_input,
@@ -453,6 +458,14 @@ workflow AMPLICON_NF {
             .filter { _meta, json, _fasta -> json.text.contains('"excluded": true') }
             .subscribe { meta, _json, _fasta ->
                 log.warn("Pathoplexus template: sample ${meta.id} has no called consensus bases and was left out of the Pathoplexus template.")
+            }
+
+        PATHOPLEXUS_SAMPLE.out.raw_reads
+            .join(ch_pp_sample_input.map { meta, _fasta, _bed, _qc_tsv, _reads, upload_names -> [meta, upload_names] })
+            .subscribe { meta, _raw_reads, upload_names ->
+                upload_names.findAll { original, upload -> original != upload }.each { original, upload ->
+                    log.warn("Pathoplexus template: sample ${meta.id} read file ${original} was renamed to ${upload} in raw_reads/, as Pathoplexus file names may only contain letters, digits, '_', '.' and '-'.")
+                }
             }
 
         ch_pp_template_input = PATHOPLEXUS_SAMPLE.out.sample
