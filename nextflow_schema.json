@@ -154,6 +154,12 @@
                     "description": "Skip preparing the Pathoplexus submission folder per primer scheme (metadata XLSX/TSV template, consensus FASTA and dehosted reads).",
                     "help_text": "By default the pipeline writes `pathoplexus/<SCHEME>/` containing a metadata template (XLSX and TSV) with every field amplicon-nf can fill in from the run, a FASTA whose IDs match the metadata, and (unless --skip_dehosting is set) the dehosted reads in `raw_reads/`. Sample collection date, location, host and authors must be filled in by you before uploading. IMPORTANT: this is designed for single-target tiled amplicon schemes (one organism per primer scheme; segmented genomes and reference-selecting schemes such as artic-pan-ebola are supported). It is NOT designed for primer panels or multi-pathogen schemes, where the reference contains several sequences that are not segments of one genome: a sample with several consensus records is always treated as one segmented genome. Set this to skip it.",
                     "fa_icon": "fas fa-forward"
+                },
+                "skip_pathoplexus_read_subsampling": {
+                    "type": "boolean",
+                    "description": "Keep every read in the Pathoplexus raw_reads/ files, even when a file is larger than Pathoplexus's 2 GiB upload limit.",
+                    "help_text": "By default, when a sample's raw read file in `pathoplexus/<SCHEME>/raw_reads/` would be larger than Pathoplexus's 2 GiB per-file upload limit, its reads are replaced by a random subsample that fits (about 1.9 GiB). Illumina read pairs are kept together, and reruns give identical files. The subsampling is recorded in the sample's `rawSequenceDataProcessingMethod` field and in the pipeline log. The consensus and QC always use all reads, and the full dehosted reads in each sample's output directory are not changed. Set this to keep all reads; Pathoplexus will then reject files over 2 GiB.",
+                    "fa_icon": "fas fa-forward"
                 }
             },
             "required": [

@@ -12,6 +12,7 @@
 
 import csv
 import gzip
+import hashlib
 import json
 import os
 import platform
@@ -33,6 +34,7 @@ NONDEFAULT_PARAMS = ${nondefault_params_json}
 MIN_DEPTH = int("${params.min_coverage_depth}")
 QC_PASS_HIGH = float("${params.qc_pass_high_coverage}")
 SKIP_DEHOSTING = "${params.skip_dehosting}" == "true"
+SKIP_READ_SUBSAMPLING = "${params.skip_pathoplexus_read_subsampling}" == "true"
 DEHOSTING_INDEX = "${params.dehosting_index}"
 DEACON_VERSION = "${deacon_version}".strip()
 DEACON_ARGS = ${deacon_args_json}.strip()
@@ -55,6 +57,7 @@ NL_BYTES = NL.encode()
 READS_DIR = Path("reads")  # staged reads (read from, never published)
 UPLOAD_READS_DIR = Path("raw_reads")  # header-stripped copies for upload
 MAX_RAW_READ_BYTES = 2 * 1024**3  # Pathoplexus per-file upload limit
+SUBSAMPLE_TARGET_BYTES = int(MAX_RAW_READ_BYTES * 0.95)
 INSDC_ACCESSION = "(?:[A-Z]{1,2}[0-9]{5,8}|[A-Z]{2}_[0-9]{6,9})[.][0-9]+"
 # Pathoplexus accessions (e.g. PP_006XHKB.1) are also accepted as reference accessions (confirmed with the Pathoplexus team)
 PATHOPLEXUS_ACCESSION = "PP_[0-9A-Z]+[.][0-9]+"
@@ -292,12 +295,24 @@ def scheme_name():
     return CUSTOM_SCHEME_NAME if is_set(CUSTOM_SCHEME_NAME) else ""
 
 
-def strip_fastq_headers(src, dest):
-    """Copy a gzipped FASTQ, reducing each header to "@<read ID>" and each separator line to "+"."""
+def read_hash(read_id):
+    """Keyed hash of a read ID, ignoring an old-style /1 or /2 mate suffix so both mates hash the same."""
+    if read_id.endswith((b"/1", b"/2")):
+        read_id = read_id[:-2]
+    return int.from_bytes(hashlib.blake2b(read_id, digest_size=8, key=b"amplicon-nf").digest(), "big")
+
+
+def strip_fastq_headers(src, dest, keep_below=None):
+    """Copy a gzipped FASTQ, reducing each header to "@<read ID>" and each separator line to "+".
+
+    With keep_below, only reads whose read_hash() is below it are kept: a deterministic random
+    subsample that keeps mates together. Returns (reads written, reads in src).
+    """
     # Works on blocks of whole records (much faster than line by line). Compression dominates the
     # run time: level 3 is ~3x faster than gzip's default 6 for ~8% larger files. mtime=0 keeps
     # the output byte-identical between runs.
     carry = []
+    written = total = 0
     with gzip.open(src, "rb") as fin, gzip.GzipFile(dest, "wb", compresslevel=3, mtime=0) as fout:
         while True:
             block = fin.readlines(16 * 1024**2)
@@ -311,9 +326,18 @@ def strip_fastq_headers(src, dest):
             headers, separators = records[0::4], records[2::4]
             if not all(h.startswith(b"@") for h in headers) or not all(s.startswith(b"+") for s in separators):
                 raise ValueError(f"{src.name}: not a 4-line FASTQ file")
-            records[0::4] = [(h.split(None, 1) or [b"@"])[0] + NL_BYTES for h in headers]
+            ids = [(h.split(None, 1) or [b"@"])[0] for h in headers]
+            records[0::4] = [i + NL_BYTES for i in ids]
             records[2::4] = [b"+" + NL_BYTES] * len(separators)
+            total += len(ids)
+            if keep_below is not None:
+                keep = [n for n, i in enumerate(ids) if read_hash(i) < keep_below]
+                records = [line for n in keep for line in records[4 * n : 4 * n + 4]]
+                written += len(keep)
+            else:
+                written += len(ids)
             fout.write(b"".join(records))
+    return written, total
 
 
 def to_float(value):
@@ -488,18 +512,46 @@ AUTO = {
 # files referenced in files.rawReads (Pathoplexus blocks folder uploads with unreferenced files).
 # Headers are stripped to the read ID: the rest of a header can carry run, flow cell, barcode,
 # sample and timing details that are not needed for submission.
+# A sample with a file over the upload limit is rewritten as a hash-based subsample of its reads
+# (one fraction for all of its files, so Illumina pairs stay together), unless
+# --skip_pathoplexus_read_subsampling is set.
 raw_read_files = []
+raw_read_warnings = []
 if READS_DIR.is_dir() and not SKIP_DEHOSTING and not excluded:
     candidates = [e for e in sorted(READS_DIR.iterdir()) if e.is_file() and e.name.endswith(".dehosted.fastq.gz")]
-    if candidates:
+    uploads = [(e, UPLOAD_READS_DIR / UPLOAD_NAMES[e.name]) for e in candidates]
+    if uploads:
         UPLOAD_READS_DIR.mkdir()
-    for e in candidates:
-        name = UPLOAD_NAMES[e.name]
-        dest = UPLOAD_READS_DIR / name
-        strip_fastq_headers(e, dest)
-        if dest.stat().st_size > MAX_RAW_READ_BYTES:
-            warn(f"{name} is larger than the 2 GiB Pathoplexus upload limit")
-        raw_read_files.append(name)
+    for src, dest in uploads:
+        strip_fastq_headers(src, dest)
+    largest = max((dest.stat().st_size for _, dest in uploads), default=0)
+    if largest > MAX_RAW_READ_BYTES and SKIP_READ_SUBSAMPLING:
+        for _, dest in uploads:
+            if dest.stat().st_size > MAX_RAW_READ_BYTES:
+                raw_read_warnings.append(
+                    f"{dest.name} is larger than the 2 GiB Pathoplexus file size limit and will be rejected on upload "
+                    "(--skip_pathoplexus_read_subsampling is set)."
+                )
+    elif largest > MAX_RAW_READ_BYTES:
+        fraction = 1.0
+        while largest > MAX_RAW_READ_BYTES:
+            fraction *= SUBSAMPLE_TARGET_BYTES / largest
+            counts = [strip_fastq_headers(src, dest, int(fraction * 2**64)) for src, dest in uploads]
+            largest = max(dest.stat().st_size for _, dest in uploads)
+        if len({n for n, _ in counts}) > 1:
+            raise ValueError(f"paired read files kept different numbers of reads after subsampling: {counts}")
+        kept_reads, total_reads = counts[0]
+        unit = "read pairs" if len(uploads) > 1 else "reads"
+        note = f"raw reads subsampled to {kept_reads} of {total_reads} {unit} ({100 * kept_reads / total_reads:.1f}%) to fit the Pathoplexus 2 GiB file size limit, consensus generated from all reads"
+        AUTO["rawSequenceDataProcessingMethod"] = "; ".join(p for p in (AUTO["rawSequenceDataProcessingMethod"], note) if p)
+        raw_read_warnings.append(
+            f"raw reads in raw_reads/ were randomly subsampled to {kept_reads:,} of {total_reads:,} {unit} ({100 * kept_reads / total_reads:.1f}%) "
+            "to fit the 2 GiB Pathoplexus file size limit. The consensus used all reads, and the full dehosted reads are "
+            "in the sample's output directory. Set --skip_pathoplexus_read_subsampling to keep all reads."
+        )
+    raw_read_files = [dest.name for _, dest in uploads]
+for message in raw_read_warnings:
+    warn(message)
 AUTO["files.rawReads"] = " ".join(raw_read_files)
 
 # ---- outputs -------------------------------------------------------------------------------
@@ -518,6 +570,7 @@ with open(f"{SAMPLE_ID}.pathoplexus.json", "w") as fh:
             "auto_fields": sorted(AUTO),
             "row": {} if excluded else AUTO,
             "raw_read_files": raw_read_files,
+            "raw_read_warnings": raw_read_warnings,
             "warnings": warnings,
         },
         fh,

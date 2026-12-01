@@ -3,8 +3,8 @@ process ARTIC_GET_SCHEME {
 
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/0f/0ff516afa828b5ba2c95c5c88c870938d146ae2961f6c6b26ab8d00b21567c94/data'
-        : 'artic/fieldbioinformatics:1.12.0'}"
+        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/97/9712279bfcb10742f8348a7ed951698de543460df86d98664eee657f3bab692c/data'
+        : 'artic/fieldbioinformatics:1.12.1'}"
 
     input:
     tuple val(meta), path(fastq_1), path(fastq_2)
