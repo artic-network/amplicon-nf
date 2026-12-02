@@ -26,7 +26,7 @@ runs:
         distribution: temurin
         java-version: "17"
     - name: Install nf-test
-      uses: nf-core/setup-nf-test@v1
+      uses: nf-core/setup-nf-test@v2
       with:
         version: ${{ env.NFT_VER }}
     - name: Get number of shards

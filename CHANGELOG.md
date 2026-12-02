@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v1.0.0dev - [date]
+## v0.12.0 - [unreleased<!-- TODO nf-core: replace with date on release -->]
 
 ### `Added`
 
@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- Updated the pipeline template to nf-core/tools 4.2.2.
+  - The minimum Nextflow version is now `25.10.4` (previously `24.04.2`).
+  - The `arm` profile is replaced by `arm64` (uses Wave) and `emulate_amd64` (the previous `arm` behaviour).
+  - The MultiQC module is updated to v1.35.
+- Removed the `--hook_url` parameter and Slack / Microsoft Teams completion notifications, following the nf-core template.
 - Mixed sites in the Illumina consensus sequence are now masked as `N` by default, consistent with the Nanopore workflow. Set `--allow_iupac_codes` to restore the previous IUPAC ambiguity code behaviour.
 - `--min_allele_frequency`, `--min_mask_allele_frequency` and `--min_minor_allele_count` now control variant filtering in both the Nanopore and Illumina workflows, with explicit defaults of `0.8`, `0.2` and `4` respectively.
 - Nanopore variants with an allele frequency between `0.6` and `0.8` are now masked as `N` rather than applied, and variants between `0.1` and `0.2` are now discarded rather than masked (previously the artic minion defaults of `0.6` / `0.1` were used).

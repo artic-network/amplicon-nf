@@ -2,8 +2,6 @@ lint:
   files_exist:
     - conf/igenomes.config
     - conf/igenomes_ignored.config
-    - conf/igenomes.config
-    - conf/igenomes_ignored.config
     - CODE_OF_CONDUCT.md
     - assets/nf-core-amplicon-nf_logo_light.png
     - docs/images/nf-core-amplicon-nf_logo_light.png
@@ -13,34 +11,25 @@ lint:
     - .github/workflows/awsfulltest.yml
     - .github/workflows/branch.yml
   files_unchanged:
-    - .github/CONTRIBUTING.md
-    - .github/CONTRIBUTING.md
     - CODE_OF_CONDUCT.md
     - assets/nf-core-amplicon-nf_logo_light.png
     - docs/images/nf-core-amplicon-nf_logo_light.png
     - docs/images/nf-core-amplicon-nf_logo_dark.png
     - .github/ISSUE_TEMPLATE/bug_report.yml
-    - .github/CONTRIBUTING.md
     - .github/PULL_REQUEST_TEMPLATE.md
     - assets/email_template.txt
     - docs/README.md
     - .github/workflows/linting.yml
-    - .github/workflows/linting_comment.yml
     - .prettierignore
-  included_configs: False
   multiqc_config:
     - report_comment
   nextflow_config:
     - manifest.name
     - manifest.homePage
-    - validation.help.beforeText
-    - validation.help.afterText
-    - validation.summary.beforeText
-    - validation.summary.afterText
   template_strings:
     - assets/sample_report_template.html
     - assets/run_report_template.html
-nf_core_version: 3.5.2
+nf_core_version: 4.2.2
 repository_type: pipeline
 template:
   author: Sam Wilkinson
