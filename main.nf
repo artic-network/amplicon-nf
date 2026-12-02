@@ -36,7 +36,11 @@ workflow ARTICNETWORK_AMPLICON-NF {
     // WORKFLOW: Run pipeline
     //
     AMPLICON-NF (
-        samplesheet
+        samplesheet,
+        params.multiqc_config,
+        params.multiqc_logo,
+        params.multiqc_methods_description,
+        params.outdir,
     )
     emit:
     multiqc_report = AMPLICON-NF.out.multiqc_report // channel: /path/to/multiqc_report.html
@@ -59,7 +63,10 @@ workflow {
         params.monochrome_logs,
         args,
         params.outdir,
-        params.input
+        params.input,
+        params.help,
+        params.help_full,
+        params.show_hidden
     )
 
     //
@@ -77,7 +84,6 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        params.hook_url,
         ARTICNETWORK_AMPLICON-NF.out.multiqc_report
     )
 }
