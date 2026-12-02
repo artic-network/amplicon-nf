@@ -1,7 +1,6 @@
 {
     "-profile test": {
         "content": [
-            128,
             {
                 "ARTIC_ALIGNTRIM": {
                     "align_trim": "2.0.0"
@@ -55,16 +54,16 @@
                     "freebayes": "1.3.10"
                 },
                 "GENERATE_RUN_REPORT": {
-                    "plotly": "6.5.0",
-                    "primalbedtools": "1.0.0",
+                    "jinja2": "3.1.6",
                     "pandas": "2.3.3",
-                    "jinja2": "3.1.6"
+                    "plotly": "6.5.0",
+                    "primalbedtools": "1.0.0"
                 },
                 "GENERATE_SAMPLE_REPORT": {
-                    "plotly": "6.5.0",
-                    "primalbedtools": "1.0.0",
+                    "jinja2": "3.1.6",
                     "pandas": "2.3.3",
-                    "jinja2": "3.1.6"
+                    "plotly": "6.5.0",
+                    "primalbedtools": "1.0.0"
                 },
                 "MAFFT_ALIGN": {
                     "mafft": "v7.520 (2023/Mar/22)",
@@ -80,8 +79,8 @@
                     "python": "3.12.16"
                 },
                 "PATHOPLEXUS_TEMPLATE": {
-                    "python": "3.12.16",
-                    "openpyxl": "3.1.5"
+                    "openpyxl": "3.1.5",
+                    "python": "3.12.16"
                 },
                 "SAMTOOLS_COVERAGE": {
                     "samtools": "1.23.1"
@@ -133,6 +132,8 @@
                 "illumina_amplicon_test/illumina_amplicon_test.amplicons.tsv",
                 "illumina_amplicon_test/illumina_amplicon_test.auspice.nextclade_report.json",
                 "illumina_amplicon_test/illumina_amplicon_test.consensus.fasta",
+                "illumina_amplicon_test/illumina_amplicon_test.fail.vcf.gz",
+                "illumina_amplicon_test/illumina_amplicon_test.fail.vcf.gz.tbi",
                 "illumina_amplicon_test/illumina_amplicon_test.fastp.html",
                 "illumina_amplicon_test/illumina_amplicon_test.fastp.json",
                 "illumina_amplicon_test/illumina_amplicon_test.fastp.log",
@@ -165,6 +166,8 @@
                 "illumina_custom_scheme_Test/illumina_custom_scheme_Test.amplicons.tsv",
                 "illumina_custom_scheme_Test/illumina_custom_scheme_Test.auspice.nextclade_report.json",
                 "illumina_custom_scheme_Test/illumina_custom_scheme_Test.consensus.fasta",
+                "illumina_custom_scheme_Test/illumina_custom_scheme_Test.fail.vcf.gz",
+                "illumina_custom_scheme_Test/illumina_custom_scheme_Test.fail.vcf.gz.tbi",
                 "illumina_custom_scheme_Test/illumina_custom_scheme_Test.fastp.html",
                 "illumina_custom_scheme_Test/illumina_custom_scheme_Test.fastp.json",
                 "illumina_custom_scheme_Test/illumina_custom_scheme_Test.fastp.log",
@@ -207,6 +210,8 @@
                 "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.amplicons.tsv",
                 "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.auspice.nextclade_report.json",
                 "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.consensus.fasta",
+                "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.fail.vcf.gz",
+                "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.fail.vcf.gz.tbi",
                 "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.fastp.html",
                 "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.fastp.json",
                 "illumina_fuzzy_lane_match/illumina_fuzzy_lane_match.fastp.log",
@@ -239,6 +244,8 @@
                 "illumina_fuzzy_match/illumina_fuzzy_match.amplicons.tsv",
                 "illumina_fuzzy_match/illumina_fuzzy_match.auspice.nextclade_report.json",
                 "illumina_fuzzy_match/illumina_fuzzy_match.consensus.fasta",
+                "illumina_fuzzy_match/illumina_fuzzy_match.fail.vcf.gz",
+                "illumina_fuzzy_match/illumina_fuzzy_match.fail.vcf.gz.tbi",
                 "illumina_fuzzy_match/illumina_fuzzy_match.fastp.html",
                 "illumina_fuzzy_match/illumina_fuzzy_match.fastp.json",
                 "illumina_fuzzy_match/illumina_fuzzy_match.fastp.log",
@@ -261,6 +268,7 @@
                 "nanopore_amplicon_test/nanopore_amplicon_test.amplicons.tsv",
                 "nanopore_amplicon_test/nanopore_amplicon_test.auspice.nextclade_report.json",
                 "nanopore_amplicon_test/nanopore_amplicon_test.consensus.fasta",
+                "nanopore_amplicon_test/nanopore_amplicon_test.fail.vcf",
                 "nanopore_amplicon_test/nanopore_amplicon_test.fastq.gz",
                 "nanopore_amplicon_test/nanopore_amplicon_test.minion.log.txt",
                 "nanopore_amplicon_test/nanopore_amplicon_test.nextclade_report.json",
@@ -285,6 +293,7 @@
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test.amplicons.tsv",
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test.auspice.nextclade_report.json",
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test.consensus.fasta",
+                "nanopore_custom_scheme_test/nanopore_custom_scheme_test.fail.vcf",
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test.fastq.gz",
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test.minion.log.txt",
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test.nextclade_report.json",
@@ -306,11 +315,37 @@
                 "nanopore_custom_scheme_test/nanopore_custom_scheme_test_amplicon-nf_sample-report.html",
                 "nanopore_empty_files",
                 "nanopore_empty_files/nanopore_empty_files.fastq.gz",
+                "nanopore_fastq_file_test",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.amplicon_depths.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.amplicons.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.auspice.nextclade_report.json",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.consensus.fasta",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.fail.vcf",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.fastq.gz",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.minion.log.txt",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.nextclade_report.json",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.nextclade_report.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.overlaps.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.post-normalisation.coverage.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.pre-normalisation.coverage.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.primer.bed",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.primer_pairs.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.primertrimmed.sorted.bam",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.primertrimmed.sorted.bam.bai",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.reference.fasta",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.sorted.bam",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.sorted.bam.bai",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.split_reads.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.summary.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test.vcf.gz",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test_amplicon-nf_qc-report.tsv",
+                "nanopore_fastq_file_test/nanopore_fastq_file_test_amplicon-nf_sample-report.html",
                 "nanopore_fuzzy_match",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.amplicon_depths.tsv",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.amplicons.tsv",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.auspice.nextclade_report.json",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.consensus.fasta",
+                "nanopore_fuzzy_match/nanopore_fuzzy_match.fail.vcf",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.fastq.gz",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.minion.log.txt",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.nextclade_report.json",
@@ -330,6 +365,31 @@
                 "nanopore_fuzzy_match/nanopore_fuzzy_match.vcf.gz",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match_amplicon-nf_qc-report.tsv",
                 "nanopore_fuzzy_match/nanopore_fuzzy_match_amplicon-nf_sample-report.html",
+                "nanopore_uncompressed_fastq_test",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.amplicon_depths.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.amplicons.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.auspice.nextclade_report.json",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.consensus.fasta",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.fail.vcf",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.fastq.gz",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.minion.log.txt",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.nextclade_report.json",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.nextclade_report.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.overlaps.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.post-normalisation.coverage.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.pre-normalisation.coverage.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.primer.bed",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.primer_pairs.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.primertrimmed.sorted.bam",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.primertrimmed.sorted.bam.bai",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.reference.fasta",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.sorted.bam",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.sorted.bam.bai",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.split_reads.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.summary.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test.vcf.gz",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test_amplicon-nf_qc-report.tsv",
+                "nanopore_uncompressed_fastq_test/nanopore_uncompressed_fastq_test_amplicon-nf_sample-report.html",
                 "pathoplexus",
                 "pathoplexus/artic-sars-cov-2_400_v3.0.0",
                 "pathoplexus/artic-sars-cov-2_400_v3.0.0/artic-sars-cov-2_400_v3.0.0_pathoplexus_metadata.tsv",
@@ -363,13 +423,15 @@
             true,
             true,
             true,
+            true,
+            true,
             false,
             false
         ],
-        "timestamp": "2026-12-01T15:29:10.787332",
+        "timestamp": "2026-12-02T12:03:51.608285",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.6"
+            "nextflow": "25.10.4"
         }
     }
 }

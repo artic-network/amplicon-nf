@@ -40,6 +40,10 @@ workflow ARTICNETWORK_AMPLICON_NF {
     AMPLICON_NF(
         samplesheet,
         ch_store_dir,
+        params.multiqc_config,
+        params.multiqc_logo,
+        params.multiqc_methods_description,
+        params.outdir,
     )
 
     emit:
@@ -84,7 +88,6 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        params.hook_url,
         ARTICNETWORK_AMPLICON_NF.out.multiqc_report,
     )
 }

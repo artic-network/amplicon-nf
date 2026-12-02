@@ -13,7 +13,6 @@ include { paramsSummaryMap        } from 'plugin/nf-schema'
 include { samplesheetToList       } from 'plugin/nf-schema'
 include { completionEmail         } from '../../nf-core/utils_nfcore_pipeline'
 include { completionSummary       } from '../../nf-core/utils_nfcore_pipeline'
-include { imNotification          } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NFCORE_PIPELINE   } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NEXTFLOW_PIPELINE } from '../../nf-core/utils_nextflow_pipeline'
 
@@ -37,7 +36,7 @@ workflow PIPELINE_INITIALISATION {
 
     main:
 
-    ch_versions = Channel.empty()
+    ch_versions = channel.empty()
 
     //
     // Print version and exit if required and dump pipeline parameters to JSON file
@@ -52,7 +51,7 @@ workflow PIPELINE_INITIALISATION {
     //
     // Validate parameters and generate parameter summary to stdout
     //
-    def command = "nextflow run artic-network/amplicon-nf -profile <docker/singularity/.../institute> --store_dir <STOREDIR> --input samplesheet.csv --outdir <OUTDIR>"
+    def command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --store_dir <STOREDIR> --input samplesheet.csv --outdir <OUTDIR>"
 
     UTILS_NFSCHEMA_PLUGIN(
         workflow,
@@ -78,12 +77,29 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    Channel.fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
+    channel
+        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
         .map { meta, fastq_dir, fastq_1, fastq_2 ->
             if (meta.platform == "illumina") {
+                if (fastq_dir) {
+                    log.warn(
+                        "\nWARNING: Sample '${meta.id}' is an Illumina sample but has a 'fastq_directory' value, which will be IGNORED.\n" +
+                        "    The Illumina workflow does not support directories of FASTQ files, please provide paired reads in the 'fastq_1' and 'fastq_2' columns\n" +
+                        "    (or leave them empty and use --read_directory for fuzzy matching).\n"
+                    )
+                }
                 return [meta + [single_end: false], fastq_dir, fastq_1, fastq_2]
             }
             else {
+                if (fastq_dir && fastq_1) {
+                    error("\nERROR: SampleSheet Validation Failed\n------------------------------------\nNanopore sample '${meta.id}' provides both 'fastq_directory' and 'fastq_1'. Please provide EITHER a directory of FASTQ files in 'fastq_directory' OR a single FASTQ file in 'fastq_1', not both.\n")
+                }
+                if (fastq_2) {
+                    log.warn(
+                        "\nWARNING: Sample '${meta.id}' is a Nanopore sample but has a 'fastq_2' value, which will be IGNORED.\n" +
+                        "    Nanopore reads are single-end, please provide them as a directory in 'fastq_directory' or as a single file in 'fastq_1'.\n"
+                    )
+                }
                 return [meta + [single_end: true], fastq_dir, fastq_1, fastq_2]
             }
         }
@@ -121,7 +137,6 @@ workflow PIPELINE_COMPLETION {
     plaintext_email // boolean: Send plain-text email instead of HTML
     outdir          //    path: Path to output directory where results will be published
     monochrome_logs // boolean: Disable ANSI colour codes in log output
-    hook_url        //  string: hook URL for notifications
     multiqc_report  //  string: Path to MultiQC report
 
     main:
@@ -140,18 +155,16 @@ workflow PIPELINE_COMPLETION {
                 plaintext_email,
                 outdir,
                 monochrome_logs,
-                multiqc_reports.getVal(),
+                multiqc_reports.isBound() ? multiqc_reports.getVal() : [],
             )
         }
 
         completionSummary(monochrome_logs)
-        if (hook_url) {
-            imNotification(summary_params, hook_url)
-        }
+
     }
 
     workflow.onError {
-        log.error("Pipeline failed. Please refer to troubleshooting docs: https://nf-co.re/docs/usage/troubleshooting")
+        log.error("Pipeline failed. Please refer to troubleshooting docs for common issues: https://nf-co.re/docs/running/troubleshooting")
     }
 }
 
