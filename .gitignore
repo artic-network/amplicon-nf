@@ -7,8 +7,10 @@ testing/
 testing*
 *.pyc
 null/
-.nf-test*
 store_dir/
 amplicon-nf/
 .vscode/
 output/
+.lineage/
+.nf-test/
+.nf-test.log

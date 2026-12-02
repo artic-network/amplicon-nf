@@ -1,6 +1,4 @@
 email_template.html
-adaptivecard.json
-slackreport.json
 .nextflow*
 work/
 data/
@@ -10,9 +8,11 @@ testing/
 testing*
 *.pyc
 bin/
+.nf-test/
 ro-crate-metadata.json
 **/*.html
-modules/nf-core/**
+modules/nf-core/
+subworkflows/nf-core/
 *.min.js
 *.min.css
 .nf-test/

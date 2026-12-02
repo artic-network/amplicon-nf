@@ -38,13 +38,17 @@ include { PATHOPLEXUS_TEMPLATE                      } from '../modules/local/pat
 
 workflow AMPLICON_NF {
     take:
-    ch_samplesheet     // channel: samplesheet read in from --input
-    ch_store_directory // channel: store directory read in from --store_dir
+    ch_samplesheet              // channel: samplesheet read in from --input
+    ch_store_directory          // channel: store directory read in from --store_dir
+    multiqc_config              // string: path to custom MultiQC config (optional)
+    multiqc_logo                // string: path to custom MultiQC logo (optional)
+    multiqc_methods_description // string: path to custom MultiQC methods description (optional)
+    outdir                      // string: output directory
 
     main:
 
-    ch_versions = Channel.empty()
-    ch_multiqc_files = Channel.empty()
+    def ch_versions = channel.empty()
+    def ch_multiqc_files = channel.empty()
 
     // Pipeline version with the exact commit (e.g. 0.12.0-g44f4001[-dirty]), recorded in the reports and Pathoplexus template
     def pipeline_version = getPipelineVersion()
@@ -69,7 +73,7 @@ workflow AMPLICON_NF {
             }
 
         // Find Illumina file names from the fastq_directory, then get rid of the sample suffix (e.g. _S1) from the file names so it'll match the sample names in the samplesheet.
-        ch_file_pairs = Channel.fromFilePairs(
+        ch_file_pairs = channel.fromFilePairs(
                 "${read_directory}/*_R{1,2}*.fastq.gz",
                 size: 2,
                 type: "file",
@@ -519,7 +523,7 @@ workflow AMPLICON_NF {
     def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
         .collectFile(
-            storeDir: "${params.outdir}/pipeline_info",
+            storeDir: "${outdir}/pipeline_info",
             name: 'amplicon-nf_software_' + 'mqc_' + 'versions.yml',
             sort: true,
             newLine: true,
@@ -528,33 +532,23 @@ workflow AMPLICON_NF {
     //
     // MODULE: MultiQC
     //
-    ch_multiqc_config = Channel.fromPath(
-        "${projectDir}/assets/multiqc_config.yml",
-        checkIfExists: true
-    )
-    ch_multiqc_custom_config = params.multiqc_config
-        ? Channel.fromPath(params.multiqc_config, checkIfExists: true)
-        : Channel.empty()
-    ch_multiqc_logo = params.multiqc_logo
-        ? Channel.fromPath(params.multiqc_logo, checkIfExists: true)
-        : Channel.empty()
+    ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
 
-    summary_params = paramsSummaryMap(
+    def summary_params = paramsSummaryMap(
         workflow,
         parameters_schema: "nextflow_schema.json"
     )
-    ch_workflow_summary = Channel.value(paramsSummaryMultiqc(summary_params))
+    def ch_workflow_summary = channel.value(paramsSummaryMultiqc(summary_params))
     ch_multiqc_files = ch_multiqc_files.mix(
         ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml')
     )
-    ch_multiqc_custom_methods_description = params.multiqc_methods_description
-        ? file(params.multiqc_methods_description, checkIfExists: true)
+
+    def ch_multiqc_custom_methods_description = multiqc_methods_description
+        ? file(multiqc_methods_description, checkIfExists: true)
         : file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)
-    ch_methods_description = Channel.value(
+    def ch_methods_description = channel.value(
         methodsDescriptionText(ch_multiqc_custom_methods_description)
     )
-
-    ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
     ch_multiqc_files = ch_multiqc_files.mix(
         ch_methods_description.collectFile(
             name: 'methods_description_mqc.yaml',
@@ -562,17 +556,27 @@ workflow AMPLICON_NF {
         )
     )
 
+    // Pipeline MultiQC config is always applied; a user-supplied --multiqc_config is layered on top
+    def multiqc_configs = [file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true)]
+    if (multiqc_config) {
+        multiqc_configs << file(multiqc_config, checkIfExists: true)
+    }
+
     MULTIQC(
-        ch_multiqc_files.collect(),
-        ch_multiqc_config.toList(),
-        ch_multiqc_custom_config.toList(),
-        ch_multiqc_logo.toList(),
-        [],
-        [],
+        ch_multiqc_files.flatten().collect().map { files ->
+            [
+                [id: 'amplicon-nf'],
+                files,
+                multiqc_configs,
+                multiqc_logo ? file(multiqc_logo, checkIfExists: true) : [],
+                [],
+                [],
+            ]
+        }
     )
 
     emit:
-    multiqc_report  = MULTIQC.out.report.toList() // channel: /path/to/multiqc_report.html
+    multiqc_report  = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions        = ch_versions // channel: software versions used in the workflow
     consensus_fasta = ch_reheadered_consensus_fasta // channel: consensus FASTA files
     sample_report   = GENERATE_SAMPLE_REPORT.out.sample_report_html // channel: sample report files
